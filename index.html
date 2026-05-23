@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<meta name="theme-color" content="#08090d"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>Mint Tax Optimizer</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:root{
+  --ink:#07080c;--ink2:#0d0f16;--ink3:#13151e;--ink4:#191c28;--ink5:#1f2235;
+  --b1:#1e2130;--b2:#262a3d;--b3:#2f3450;
+  --mint:#10b981;--mint2:#059669;--mint3:#34d399;--mintd:rgba(16,185,129,.12);--mintg:rgba(16,185,129,.2);
+  --saf:#f5a623;--safd:rgba(245,166,35,.12);
+  --red:#f87171;--redd:rgba(248,113,113,.12);
+  --blue:#60a5fa;--blued:rgba(96,165,250,.12);
+  --amber:#fbbf24;--amberd:rgba(251,191,36,.12);
+  --text:#ddd9d0;--text2:#7e8494;--text3:#3d4257;
+  --font:  'IBM Plex Sans',sans-serif;
+  --mono:  'IBM Plex Mono',monospace;
+  --serif: 'Cormorant Garamond',serif;
+  --hh:54px;--nh:68px;--safe:env(safe-area-inset-bottom,0px);
+  --radius:12px;--radius2:9px;--radius3:6px;
+}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{background:var(--ink);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+/* ━━━━━━ HEADER ━━━━━━ */
+header{
+  position:fixed;top:0;left:0;right:0;z-index:300;
+  height:var(--hh);
+  background:rgba(7,8,12,.96);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;padding:0 16px;gap:10px;
+}
+.logo{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.lm{width:30px;height:30px;background:linear-gradient(135deg,var(--mint),var(--mint2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 2px 10px var(--mintg)}
+.lt{font-family:var(--serif);font-size:18px;font-weight:700;color:var(--text);letter-spacing:-.2px}
+.lt em{color:var(--mint3);font-style:normal}
+.regime-bar{display:flex;background:var(--ink3);border:1px solid var(--b1);border-radius:7px;padding:3px;gap:2px;margin-left:auto}
+.rb{padding:5px 10px;border:none;border-radius:5px;font-size:11px;font-weight:600;font-family:var(--font);color:var(--text2);background:none;cursor:pointer;transition:all .2s;white-space:nowrap;min-height:30px}
+.rb.on{background:var(--mint);color:#000;box-shadow:0 1px 6px var(--mintg)}
+.live{width:7px;height:7px;border-radius:50%;background:var(--mint);animation:blink 2s infinite;flex-shrink:0}
+@keyframes blink{50%{opacity:.25;transform:scale(.7)}}
+
+/* ━━━━━━ TAX PILL (sticky below header) ━━━━━━ */
+.tax-pill{
+  position:fixed;top:var(--hh);left:0;right:0;z-index:290;
+  background:rgba(13,15,22,.97);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--b1);
+  padding:10px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.tp-main{display:flex;align-items:baseline;gap:6px}
+.tp-amt{font-family:var(--serif);font-size:28px;font-weight:700;line-height:1;transition:all .3s}
+.tp-amt.z{color:var(--mint)}.tp-amt.l{color:var(--saf)}
+.tp-lbl{font-size:10px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px}
+.tp-right{text-align:right}
+.tp-reg{font-size:10px;color:var(--mint);font-family:var(--mono);font-weight:600}
+.tp-rate{font-size:11px;color:var(--text2);font-family:var(--mono)}
+.pill-h{calc(var(--hh) + 51px)}
+
+/* ── TAB PANEL ARCHITECTURE — each panel is its own scroll container ── */
+/* Mobile: panels fill the screen between header+pill and bottom nav */
+/* Desktop: normal flow */
+
+/* ━━━━━━ MAIN SCROLL AREA ━━━━━━ */
+.scroller{
+  position:relative;
+  margin-top:calc(var(--hh) + 51px); /* header + pill */
+}
+
+/* ━━━━━━ TAB PANELS ━━━━━━ */
+.tab-panel{display:none;padding:12px 12px 0;flex-direction:column;gap:10px}
+.tab-panel.on{display:flex;animation:fu .22s ease both}
+@keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* On mobile: each panel gets its OWN scroll, no body scroll */
+@media(max-width:799px){
+  html,body{height:100%;overflow:hidden} /* prevent body scroll */
+  .scroller{
+    position:fixed;
+    top:calc(var(--hh) + 51px);
+    left:0;right:0;
+    bottom:calc(var(--nh) + var(--safe));
+    overflow:hidden; /* panels scroll, not this */
+    margin-top:0;
+  }
+  .tab-panel{
+    position:absolute;inset:0;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-y:contain;
+    padding:12px 12px calc(16px);
+    flex-direction:column;gap:10px;
+  }
+}
+
+/* ━━━━━━ CARDS ━━━━━━ */
+.card{background:var(--ink2);border:1px solid var(--b1);border-radius:var(--radius)}
+.card:focus-within{border-color:rgba(16,185,129,.22)}
+.ch{padding:11px 15px;border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:9px;background:linear-gradient(90deg,rgba(16,185,129,.04),transparent)}
+.ch-ico{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.ch-t{font-size:13px;font-weight:600;color:var(--text);flex:1}
+.ch-b{font-size:10px;font-family:var(--mono);color:var(--text3)}
+.ch-b.mint{color:var(--mint)}
+.cb{padding:13px 15px;display:flex;flex-direction:column;gap:10px}
+
+/* ━━━━━━ TYPE PILLS ━━━━━━ */
+.type-scroll{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.type-scroll::-webkit-scrollbar{display:none}
+.tp{
+  flex-shrink:0;display:flex;align-items:center;gap:6px;
+  padding:9px 14px;border:1.5px solid var(--b1);border-radius:30px;
+  background:var(--ink3);cursor:pointer;transition:all .2s;
+  font-size:13px;font-weight:600;color:var(--text2);white-space:nowrap;
+  min-height:40px;
+}
+.tp .te{font-size:16px}
+.tp.sel{border-color:var(--mint);background:var(--mintd);color:var(--mint3)}
+
+/* ━━━━━━ HORIZONTAL FIELD ROW ━━━━━━ */
+.frow{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:48px;
+}
+.frow-label{flex:1;min-width:0}
+.frl{font-size:13px;font-weight:500;color:var(--text);line-height:1.3}
+.frh{font-size:11px;color:var(--text3);margin-top:1px;line-height:1.3}
+.frow-inp{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.fi{position:relative;width:120px}
+.fi input,.fi select{
+  width:100%;padding:10px 8px 10px 22px;
+  background:var(--ink3);border:1.5px solid var(--b1);border-radius:var(--radius2);
+  color:var(--text);font-size:15px;font-family:var(--mono);outline:none;
+  transition:all .15s;-webkit-appearance:none;appearance:none;
+  min-height:44px;-moz-appearance:textfield;text-align:right;
+}
+.fi input::-webkit-inner-spin-button{-webkit-appearance:none}
+.fi input:focus,.fi select:focus{border-color:var(--mint);background:var(--ink4);box-shadow:0 0 0 2px var(--mintd)}
+.fi-pre{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--text3);font-family:var(--mono);pointer-events:none}
+.fi select{padding-left:8px;cursor:pointer;text-align:left}
+.fi select option{background:var(--ink3)}
+.fi.wide{width:150px}
+.fi.full{width:100%}
+/* MAX button */
+.max-btn{
+  padding:6px 9px;background:rgba(16,185,129,.15);border:1px solid var(--mintg);
+  border-radius:var(--radius3);font-size:10px;font-weight:700;font-family:var(--mono);
+  color:var(--mint3);cursor:pointer;white-space:nowrap;transition:all .15s;min-height:36px;
+}
+.max-btn:active{background:var(--mint);color:#000;transform:scale(.95)}
+
+/* ━━━━━━ QUICK PRESETS ━━━━━━ */
+.presets{display:flex;gap:5px;flex-wrap:wrap}
+.preset{
+  padding:5px 10px;background:var(--ink3);border:1px solid var(--b1);
+  border-radius:20px;font-size:11px;font-weight:600;font-family:var(--mono);
+  color:var(--text2);cursor:pointer;transition:all .15s;white-space:nowrap;min-height:30px;
+}
+.preset:active{background:var(--mintd);border-color:var(--mint);color:var(--mint3);transform:scale(.96)}
+
+/* ━━━━━━ SECTION DIVIDER ━━━━━━ */
+.sdiv{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;font-family:var(--mono)}
+.sdiv::after{content:'';flex:1;height:1px;background:var(--b1)}
+
+/* ━━━━━━ TOGGLE SWITCH ━━━━━━ */
+.tog{display:flex;background:var(--ink3);border:1px solid var(--b1);border-radius:7px;padding:3px;gap:2px}
+.tg{flex:1;padding:8px 6px;border:none;border-radius:5px;font-size:11px;font-weight:600;font-family:var(--font);color:var(--text2);background:none;cursor:pointer;transition:.2s;text-align:center;min-height:34px}
+.tg.on{background:var(--ink4);color:var(--text);box-shadow:inset 0 0 0 1px var(--b2)}
+
+/* ━━━━━━ NOTICE ━━━━━━ */
+.notice{display:flex;gap:8px;padding:10px 13px;border-radius:var(--radius2);font-size:12px;line-height:1.5;align-items:flex-start}
+.ni{background:var(--blued);border:1px solid rgba(96,165,250,.15);color:var(--blue)}
+.nw{background:var(--amberd);border:1px solid rgba(251,191,36,.2);color:var(--amber)}
+.nm{background:var(--mintd);border:1px solid var(--mintg);color:var(--mint3)}
+
+/* ━━━━━━ COLLAPSIBLE ━━━━━━ */
+.collapsible .col-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 15px;cursor:pointer;user-select:none;
+  border-bottom:1px solid transparent;transition:.2s;
+}
+.collapsible.open .col-head{border-bottom-color:var(--b1)}
+.col-arrow{font-size:12px;color:var(--text3);transition:transform .25s}
+.collapsible.open .col-arrow{transform:rotate(180deg)}
+.col-body{display:none;padding:12px 15px;flex-direction:column;gap:8px}
+.collapsible.open .col-body{display:flex}
+.col-summary{font-size:11px;font-family:var(--mono);color:var(--mint);font-weight:600}
+
+/* ━━━━━━ RESULTS ━━━━━━ */
+/* Scorecard */
+.scorecard{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--b1);border-radius:var(--radius);overflow:hidden;border:1px solid var(--b1)}
+.sc-cell{background:var(--ink2);padding:12px 10px;text-align:center}
+.sc-lbl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-family:var(--mono);margin-bottom:4px}
+.sc-val{font-size:16px;font-weight:700;font-family:var(--mono)}
+
+/* Comparison chips */
+.cmp-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cc{border:1.5px solid var(--b1);border-radius:var(--radius2);padding:13px 14px;position:relative;background:var(--ink3)}
+.cc.win{border-color:var(--mint);background:rgba(16,185,129,.06)}
+.cc-tag{display:inline-block;font-size:9px;font-weight:700;font-family:var(--mono);padding:2px 8px;border-radius:20px;margin-bottom:8px;text-transform:uppercase}
+.cc-tn{background:var(--blued);color:var(--blue)}
+.cc-to{background:var(--safd);color:var(--saf)}
+.cc-win-badge{position:absolute;top:-9px;right:10px;background:var(--mint);color:#000;font-size:9px;font-weight:800;padding:2px 8px;border-radius:20px;font-family:var(--mono)}
+.cc-tax{font-family:var(--serif);font-size:24px;font-weight:700;color:var(--text);margin-bottom:2px}
+.cc-save{font-size:11px;font-weight:600;color:var(--mint)}
+.cc-meta{margin-top:8px;display:flex;flex-direction:column;gap:3px}
+.cc-row{display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono)}
+.cc-rl{color:var(--text3)}.cc-rv{color:var(--text2)}
+
+/* Breakdown table */
+.bk-table{width:100%;border-collapse:collapse;font-size:12px}
+.bk-table tr{border-bottom:1px solid var(--b1)}
+.bk-table tr:last-child{border:none;background:rgba(16,185,129,.05)}
+.bk-table td{padding:9px 0}
+.bk-table td:last-child{text-align:right;font-family:var(--mono);font-weight:500}
+.bk-table tr.sub{display:table-row} /* fix: ensure sub rows render */
+.bk-table tr.sub td{color:var(--text2);padding-left:14px;font-size:11px}
+.bk-table tr.sub td:first-child::before{content:'└ ';color:var(--text3)}
+.bk-table .tot td{font-weight:700;font-size:14px}
+.bk-table .tot td:last-child{color:var(--mint3);font-family:var(--serif);font-size:17px}
+.g{color:var(--mint)}.r{color:var(--red)}
+
+/* Refund row */
+.rs-row{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-radius:var(--radius2)}
+.rs-row.pay{background:var(--redd);border:1px solid rgba(248,113,113,.2)}
+.rs-row.ref{background:var(--mintd);border:1px solid var(--mintg)}
+.rs-lbl{font-size:12px;font-weight:600;color:var(--text2)}
+.rs-sub{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:2px}
+.rs-amt{font-family:var(--serif);font-size:22px;font-weight:700}
+.rs-amt.pay{color:var(--red)}.rs-amt.ref{color:var(--mint)}
+
+/* Monthly */
+.mo-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--b1);border-radius:var(--radius2);overflow:hidden;border:1px solid var(--b1)}
+.mo-cell{background:var(--ink2);padding:11px 13px}
+.mo-l{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;font-family:var(--mono);margin-bottom:4px}
+.mo-v{font-size:17px;font-weight:700;font-family:var(--mono)}
+
+/* Advance tax */
+.adv-table{width:100%;border-collapse:collapse;font-size:12px}
+.adv-table th{background:var(--ink3);padding:8px 0;font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);font-family:var(--mono);font-weight:600;text-align:left}
+.adv-table td{padding:9px 0;border-bottom:1px solid var(--b1);font-family:var(--mono)}
+.adv-table tr:last-child td{border:none}
+.adv-pct{display:inline-block;background:var(--ink3);border-radius:4px;padding:2px 6px;font-weight:700;font-size:10px;font-family:var(--mono)}
+
+/* Slabs */
+.slab-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--b1)}
+.slab-row:last-child{border:none}
+.slab-r{font-size:12px;color:var(--text2);font-family:var(--mono);flex:1}
+.slab-rt{font-size:12px;font-weight:700;font-family:var(--mono);width:32px;text-align:right}
+.slab-b{flex:1;max-width:70px;height:3px;border-radius:2px;opacity:.45}
+.slab-you{font-size:9px;color:var(--mint);font-family:var(--mono);padding:2px 6px;background:var(--mintd);border-radius:8px;white-space:nowrap}
+
+/* ITR rec */
+.itr-rec{display:flex;align-items:center;gap:12px;background:var(--ink3);border-radius:var(--radius2);padding:12px 14px;border:1px solid var(--b2)}
+.ir-f{font-family:var(--serif);font-size:26px;font-weight:700;color:var(--text);flex-shrink:0}
+.ir-n{font-size:12px;font-weight:700;color:var(--mint3);margin-bottom:3px}
+.ir-d{font-size:11px;color:var(--text2);line-height:1.4}
+
+/* ━━━━━━ OPTIMIZER CARDS ━━━━━━ */
+.opt-tip{
+  display:flex;gap:11px;padding:14px 15px;
+  border:1px solid var(--b1);border-radius:var(--radius2);
+  background:var(--ink3);transition:.15s;
+}
+.opt-tip:active{background:var(--ink4)}
+.ot-num{
+  width:26px;height:26px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;font-family:var(--mono);
+  flex-shrink:0;margin-top:1px;
+}
+.ot-body{flex:1;min-width:0}
+.ot-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px}
+.ot-desc{font-size:12px;color:var(--text2);line-height:1.5}
+.ot-save{margin-top:6px;display:inline-block;font-size:11px;font-weight:700;font-family:var(--mono);padding:3px 10px;border-radius:6px}
+.sg{background:var(--mintd);color:var(--mint3)}
+.sb{background:var(--blued);color:var(--blue)}
+.sa{background:var(--amberd);color:var(--amber)}
+.opt-empty{padding:32px 20px;text-align:center;font-size:13px;color:var(--text3)}
+.opt-empty .em{font-size:36px;display:block;margin-bottom:10px}
+
+/* total savings banner */
+.savings-banner{
+  background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(16,185,129,.05));
+  border:1px solid var(--mintg);border-radius:var(--radius);
+  padding:14px 16px;display:flex;align-items:center;justify-content:space-between;
+}
+.sb-left .sb-lbl{font-size:10px;color:var(--mint2);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px}
+.sb-left .sb-amt{font-family:var(--serif);font-size:28px;font-weight:700;color:var(--mint);line-height:1}
+.sb-right{font-size:12px;color:var(--mint3);font-family:var(--mono);text-align:right;line-height:1.5}
+
+/* ━━━━━━ BOTTOM NAV ━━━━━━ */
+.mob-nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:300;
+  background:rgba(7,8,12,.98);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-top:1px solid var(--b1);
+  height:calc(var(--nh) + var(--safe));padding-bottom:var(--safe);
+}
+.mn-inner{display:flex;height:var(--nh)}
+.mn-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;border:none;background:none;color:var(--text3);cursor:pointer;
+  font-size:10px;font-weight:600;font-family:var(--font);letter-spacing:.2px;
+  position:relative;transition:color .2s;padding:0;
+}
+.mn-btn.on{color:var(--mint)}
+.mn-btn.on::after{content:'';position:absolute;top:0;left:20%;right:20%;height:2px;background:var(--mint);border-radius:0 0 2px 2px}
+.mn-ico{font-size:22px;line-height:1;transition:transform .2s}
+.mn-btn.on .mn-ico{transform:scale(1.1)}
+.mn-badge{
+  position:absolute;top:8px;right:calc(50% - 20px);
+  background:var(--red);color:#fff;font-size:9px;font-weight:800;
+  padding:1px 5px;border-radius:10px;font-family:var(--mono);border:1.5px solid var(--ink);
+  min-width:16px;text-align:center;
+}
+
+/* ━━━━━━ DESKTOP override ━━━━━━ */
+@media(min-width:800px){
+  html,body{height:auto;overflow:auto}
+  header{position:sticky;top:0;height:60px}
+  .tax-pill{display:none!important}
+  .mob-nav{display:none!important}
+  .scroller{
+    position:static!important;inset:auto!important;overflow:visible!important;
+    max-width:1320px;margin:0 auto;
+    padding:20px 20px 40px;
+    display:grid;grid-template-columns:460px 1fr;gap:18px;align-items:start;
+  }
+  .tab-panel{
+    position:static!important;inset:auto!important;overflow-y:visible!important;
+    display:flex!important;animation:none!important;
+    padding:0!important;gap:10px;
+  }
+  #tab-income,#tab-deductions{flex-direction:column}
+  #tab-results,#tab-optimizer{flex-direction:column}
+  .right-desk{display:flex;flex-direction:column;gap:10px;position:sticky;top:72px}
+}
+
+/* ━━━━━━ UTILS ━━━━━━ */
+.p0{padding:0!important}
+.mt4{margin-top:4px}
+.mt8{margin-top:8px}
+.gap6{gap:6px!important}
+
+/* ── Mobile touch refinements ── */
+@media(max-width:799px){
+  /* Bigger collapsible tap target */
+  .col-head{min-height:52px}
+  /* Add safe bottom padding to last item in each panel */
+  .tab-panel > *:last-child{margin-bottom:8px}
+  /* Prevent text selection on quick taps */
+  .tp,.preset,.max-btn,.tg,.rb,.mn-btn{-webkit-user-select:none;user-select:none}
+  /* Better active state feedback */
+  .opt-tip:active{opacity:.8;transform:scale(.99)}
+  .card.collapsible:active .col-head{background:rgba(16,185,129,.06)}
+  /* Ensure inputs don't overflow on small screens */
+  .fi.wide{width:130px}
+  .frow-label .frl{font-size:12px}
+  /* Keep pill text from wrapping */
+  .tp-amt{font-size:24px}
+  /* Reduce animation overhead */
+  @media(prefers-reduced-motion:reduce){
+    .tab-panel,.opt-tip,.card{animation:none!important;transition:none!important}
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="logo">
+    <div class="lm">🌿</div>
+    <div class="lt">Mint <em>Tax</em></div>
+  </div>
+  <div class="regime-bar">
+    <button class="rb on" data-r="new" onclick="setRegime('new')">New</button>
+    <button class="rb" data-r="old" onclick="setRegime('old')">Old</button>
+    <button class="rb" data-r="both" onclick="setRegime('both')">Both</button>
+  </div>
+  <div class="live" title="Live calculation"></div>
+</header>
+
+<!-- ══ TAX PILL ══ -->
+<div class="tax-pill">
+  <div>
+    <div class="tp-lbl" id="pill_lbl">New Regime Tax</div>
+    <div class="tp-main">
+      <div class="tp-amt" id="pill_amt">₹0</div>
+    </div>
+  </div>
+  <div class="tp-right">
+    <div class="tp-reg" id="pill_reg">FY 2025–26</div>
+    <div class="tp-rate" id="pill_rt">Eff. Rate: 0.00%</div>
+  </div>
+</div>
+
+<!-- ══ SCROLLABLE CONTENT ══ -->
+<div class="scroller">
+
+  <!-- ████ INCOME TAB ████ -->
+  <div class="tab-panel on" id="tab-income">
+
+    <!-- Income type -->
+    <div class="card">
+      <div class="ch"><div class="ch-ico" style="background:var(--mintd)">👤</div><span class="ch-t">Income Type</span></div>
+      <div class="cb" style="gap:8px">
+        <div class="type-scroll" id="type-scroll">
+          <button class="tp sel" data-type="salaried" onclick="setType('salaried',this)"><span class="te">💼</span> Salaried</button>
+          <button class="tp" data-type="business" onclick="setType('business',this)"><span class="te">🏪</span> Business</button>
+          <button class="tp" data-type="professional" onclick="setType('professional',this)"><span class="te">🩺</span> Professional</button>
+          <button class="tp" data-type="mixed" onclick="setType('mixed',this)"><span class="te">🔀</span> Mixed</button>
+        </div>
+
+        <!-- SALARIED -->
+        <div id="sec-salaried">
+          <div class="sdiv">Salary Details</div>
+          <div class="mt4" style="display:flex;flex-direction:column;gap:8px">
+            <div class="frow">
+              <div class="frow-label"><div class="frl">Annual Gross Salary</div><div class="frh">Total CTC before deductions</div></div>
+              <div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="sal_gross" value="1200000" oninput="calc()"/></div></div>
+            </div>
+            <div class="presets">
+              <span style="font-size:10px;color:var(--text3);font-family:var(--mono);align-self:center">Quick:</span>
+              <button class="preset" onclick="setVal('sal_gross',500000)">5L</button>
+              <button class="preset" onclick="setVal('sal_gross',800000)">8L</button>
+              <button class="preset" onclick="setVal('sal_gross',1000000)">10L</button>
+              <button class="preset" onclick="setVal('sal_gross',1200000)">12L</button>
+              <button class="preset" onclick="setVal('sal_gross',1500000)">15L</button>
+              <button class="preset" onclick="setVal('sal_gross',2000000)">20L</button>
+              <button class="preset" onclick="setVal('sal_gross',3000000)">30L</button>
+            </div>
+            <div class="frow">
+              <div class="frow-label"><div class="frl">HRA Received (Annual)</div></div>
+              <div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="sal_hra_rcvd" value="0" oninput="calc()"/></div></div>
+            </div>
+            <div class="frow">
+              <div class="frow-label"><div class="frl">Other Taxable Allowances</div><div class="frh">LTA, special allowance etc.</div></div>
+              <div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="sal_allow" value="0" oninput="calc()"/></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BUSINESS -->
+        <div id="sec-business" style="display:none">
+          <div class="tog" id="biz-tog">
+            <button class="tg on" onclick="setBizMode('presumptive',this)">§ 44AD Presumptive</button>
+            <button class="tg" onclick="setBizMode('regular',this)">Regular Books</button>
+          </div>
+          <div id="biz-pres" style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <div class="notice ni"><span>ℹ️</span><span>Turnover ≤ ₹3 Cr · Digital: 6% taxable · Cash: 8% taxable</span></div>
+            <div class="frow"><div class="frow-label"><div class="frl">Digital Turnover</div><div class="frh">6% = taxable income</div></div><div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="biz_digital" value="0" oninput="calc()"/></div></div></div>
+            <div class="frow"><div class="frow-label"><div class="frl">Cash Turnover</div><div class="frh">8% = taxable income</div></div><div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="biz_cash" value="0" oninput="calc()"/></div></div></div>
+          </div>
+          <div id="biz-reg" style="display:none;flex-direction:column;gap:8px;margin-top:8px">
+            <div class="frow"><div class="frow-label"><div class="frl">Gross Business Income</div></div><div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="biz_income" value="0" oninput="calc()"/></div></div></div>
+            <div class="frow"><div class="frow-label"><div class="frl">Allowable Expenses</div><div class="frh">Rent, staff, depreciation</div></div><div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="biz_expenses" value="0" oninput="calc()"/></div></div></div>
+          </div>
+        </div>
+
+        <!-- PROFESSIONAL -->
+        <div id="sec-professional" style="display:none">
+          <div class="tog" id="pro-tog">
+            <button class="tg on" onclick="setProMode('presumptive',this)">§ 44ADA Presumptive</button>
+            <button class="tg" onclick="setProMode('regular',this)">Regular Books</button>
+          </div>
+          <div id="pro-pres" style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <div class="notice ni"><span>ℹ️</span><span>Receipts ≤ ₹75 L · 50% deemed taxable profit</span></div>
+            <div class="frow"><div class="frow-label"><div class="frl">Gross Professional Receipts</div><div class="frh" id="pro-hint">50% = ₹0 taxable</div></div><div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="pro_receipts" value="0" oninput="calcProHint();calc()"/></div></div></div>
+          </div>
+          <div id="pro-reg" style="display:none;flex-direction:column;gap:8px;margin-top:8px">
+            <div class="frow"><div class="frow-label"><div class="frl">Gross Professional Income</div></div><div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="pro_income" value="0" oninput="calc()"/></div></div></div>
+            <div class="frow"><div class="frow-label"><div class="frl">Professional Expenses</div><div class="frh">Office, travel, books etc.</div></div><div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="pro_expenses" value="0" oninput="calc()"/></div></div></div>
+          </div>
+        </div>
+
+        <!-- MIXED -->
+        <div id="sec-mixed" style="display:none;flex-direction:column;gap:8px">
+          <div class="notice nw"><span>⚠️</span><span>Mixed income usually needs ITR-2 or ITR-3. Consult a CA.</span></div>
+          <div class="frow"><div class="frow-label"><div class="frl">Salary Income</div></div><div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="mix_salary" value="0" oninput="calc()"/></div></div></div>
+          <div class="frow"><div class="frow-label"><div class="frl">Business / Prof. Net Profit</div></div><div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="mix_biz" value="0" oninput="calc()"/></div></div></div>
+        </div>
+
+        <!-- COMMON -->
+        <div class="sdiv">Other Income & Profile</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="frow"><div class="frow-label"><div class="frl">Interest / FD / Dividends</div></div><div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="com_other" value="0" oninput="calc()"/></div></div></div>
+          <div class="frow"><div class="frow-label"><div class="frl">Rental Income (gross)</div><div class="frh">30% std. deduction auto-applied</div></div><div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="com_rental" value="0" oninput="calc()"/></div></div></div>
+          <div class="frow"><div class="frow-label"><div class="frl">TDS / Advance Tax Paid</div></div><div class="frow-inp"><div class="fi wide"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="com_tds" value="0" oninput="calc()"/></div></div></div>
+          <div class="frow"><div class="frow-label"><div class="frl">Age Group</div></div><div class="frow-inp"><div class="fi wide"><select id="com_age" onchange="calc()"><option value="general">Below 60 yrs</option><option value="senior">60–80 yrs</option><option value="supersenior">Above 80 yrs</option></select></div></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab-income -->
+
+  <!-- ████ DEDUCTIONS TAB ████ -->
+  <div class="tab-panel" id="tab-deductions">
+
+    <div class="notice ni" id="ded-notice"><span>ℹ️</span><span id="ded-notice-txt">These deductions apply to Old Regime. New Regime uses only ₹75,000 standard deduction + Employer NPS.</span></div>
+
+    <!-- Total deductions summary -->
+    <div class="card" style="background:linear-gradient(135deg,rgba(16,185,129,.1),rgba(16,185,129,.04));border-color:var(--mintg)">
+      <div class="cb" style="flex-direction:row;align-items:center;justify-content:space-between;padding:14px 16px">
+        <div><div style="font-size:10px;color:var(--mint2);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Total Old-Regime Deductions</div>
+        <div style="font-family:var(--serif);font-size:28px;font-weight:700;color:var(--mint);line-height:1" id="ded_total_big">₹0</div></div>
+        <div style="text-align:right"><div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:4px">Tax Saved</div><div style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--mint3)" id="ded_tax_saved">₹0</div></div>
+      </div>
+    </div>
+
+    <!-- 80C -->
+    <div class="card collapsible open" id="col-80c">
+      <div class="col-head ch" onclick="toggleCol(this.parentElement)">
+        <div class="ch-ico" style="background:var(--amberd)">💰</div>
+        <div style="flex:1"><div class="ch-t">§ 80C — Investments</div><div class="col-summary mt4" id="sum-80c">₹0 / ₹1,50,000</div></div>
+        <span class="col-arrow">▼</span>
+      </div>
+      <div class="col-body">
+        <div class="frow"><div class="frow-label"><div class="frl">PPF / ELSS / LIC / EPF / NSC</div><div class="frh">Cap ₹1,50,000</div></div><div class="frow-inp"><button class="max-btn" onclick="maxDed('d80c',150000)">MAX</button><div class="fi"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="d80c" value="0" max="150000" oninput="capVal(this,150000);calc()"/></div></div></div>
+        <div class="frow"><div class="frow-label"><div class="frl">§ 80CCD(1B) — NPS</div><div class="frh">Extra ₹50,000 beyond 80C</div></div><div class="frow-inp"><button class="max-btn" onclick="maxDed('d_nps',50000)">MAX</button><div class="fi"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="d_nps" value="0" max="50000" oninput="capVal(this,50000);calc()"/></div></div></div>
+        <div class="frow" id="row-empnps"><div class="frow-label"><div class="frl">§ 80CCD(2) — Employer NPS</div><div class="frh" style="color:var(--mint);font-size:10px">✓ Allowed in New Regime too</div></div><div class="frow-inp"><div class="fi"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="d_emp_nps" value="0" oninput="calc()"/></div></div></div>
+      </div>
+    </div>
+
+    <!-- 80D -->
+    <div class="card collapsible open" id="col-80d">
+      <div class="col-head ch" onclick="toggleCol(this.parentElement)">
+        <div class="ch-ico" style="background:var(--mintd)">🏥</div>
+        <div style="flex:1"><div class="ch-t">§ 80D — Health Insurance</div><div class="col-summary mt4" id="sum-80d">₹0 entered</div></div>
+        <span class="col-arrow">▼</span>
+      </div>
+      <div class="col-body">
+        <div class="frow"><div class="frow-label"><div class="frl">Self, Spouse & Children</div><div class="frh">Cap ₹25,000 (₹50K if you're 60+)</div></div><div class="frow-inp"><button class="max-btn" onclick="maxDed('d_80d',25000)">MAX</button><div class="fi"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="d_80d" value="0" max="50000" oninput="capVal(this,50000);calc()"/></div></div></div>
+        <div class="frow"><div class="frow-label"><div class="frl">Parents</div><div class="frh">Cap ₹25K (₹50K if parents 60+)</div></div><div class="frow-inp"><button class="max-btn" onclick="maxDed('d_80dpar',50000)">MAX</button><div class="fi"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="d_80dpar" value="0" max="50000" oninput="capVal(this,50000);calc()"/></div></div></div>
+      </div>
+    </div>
+
+    <!-- Housing -->
+    <div class="card collapsible open" id="col-housing">
+      <div class="col-head ch" onclick="toggleCol(this.parentElement)">
+        <div class="ch-ico" style="background:var(--blued)">🏠</div>
+        <div style="flex:1"><div class="ch-t">Housing & Rent</div><div class="col-summary mt4" id="sum-housing">₹0 entered</div></div>
+        <span class="col-arrow">▼</span>
+      </div>
+      <div class="col-body">
+        <div class="frow" id="row-hra"><div class="frow-label"><div class="frl">HRA Exemption</div><div class="frh">If paying rent (salaried)</div></div><div class="frow-inp"><div class="fi"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="d_hra" value="0" oninput="calc()"/></div></div></div>
+        <!-- Quick HRA calc -->
+        <div style="background:var(--ink4);border-radius:var(--radius2);padding:10px 12px;border:1px solid var(--b2)">
+          <div style="font-size:10px;font-weight:700;color:var(--mint3);font-family:var(--mono);margin-bottom:8px">⚡ HRA Quick Calc</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+            <div><div style="font-size:10px;color:var(--text3);margin-bottom:4px">Monthly Rent</div><div class="fi full"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="h_rent" placeholder="0" oninput="calcHRA()"/></div></div>
+            <div><div style="font-size:10px;color:var(--text3);margin-bottom:4px">Monthly Basic</div><div class="fi full"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="h_basic" placeholder="0" oninput="calcHRA()"/></div></div>
+            <div><div style="font-size:10px;color:var(--text3);margin-bottom:4px">Annual HRA Rcvd.</div><div class="fi full"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="h_hra_rcvd" placeholder="0" oninput="calcHRA()"/></div></div>
+            <div style="display:flex;flex-direction:column;justify-content:flex-end">
+              <div style="display:flex;gap:8px">
+                <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text2);cursor:pointer;min-height:44px"><input type="radio" name="city" value="metro" id="city_metro" checked onchange="calcHRA()"> Metro</label>
+                <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text2);cursor:pointer;min-height:44px"><input type="radio" name="city" value="nonmetro" onchange="calcHRA()"> Non-metro</label>
+              </div>
+            </div>
+          </div>
+          <div id="hra_result" style="font-family:var(--mono);font-size:12px;color:var(--mint);font-weight:600;min-height:18px"></div>
+        </div>
+        <div class="frow"><div class="frow-label"><div class="frl">§ 24B Home Loan Interest</div><div class="frh">Cap ₹2,00,000 (self-occupied)</div></div><div class="frow-inp"><button class="max-btn" onclick="maxDed('d_24b',200000)">MAX</button><div class="fi"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="d_24b" value="0" max="200000" oninput="capVal(this,200000);calc()"/></div></div></div>
+      </div>
+    </div>
+
+    <!-- Other deductions -->
+    <div class="card collapsible" id="col-other">
+      <div class="col-head ch" onclick="toggleCol(this.parentElement)">
+        <div class="ch-ico" style="background:var(--blued)">📋</div>
+        <div style="flex:1"><div class="ch-t">Other Deductions</div><div class="col-summary mt4" id="sum-other">Tap to expand</div></div>
+        <span class="col-arrow">▼</span>
+      </div>
+      <div class="col-body">
+        <div class="frow"><div class="frow-label"><div class="frl">§ 80E Education Loan Int.</div><div class="frh">No cap · Interest only · 8 yrs</div></div><div class="frow-inp"><div class="fi"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="d_80e" value="0" oninput="calc()"/></div></div></div>
+        <div class="frow" id="row-80tta"><div class="frow-label"><div class="frl">§ 80TTA Savings Interest</div><div class="frh">Cap ₹10,000 (below 60 yrs)</div></div><div class="frow-inp"><button class="max-btn" onclick="maxDed('d_80tta',10000)">MAX</button><div class="fi"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="d_80tta" value="0" max="10000" oninput="capVal(this,10000);calc()"/></div></div></div>
+        <div class="frow" id="row-80ttb" style="display:none"><div class="frow-label"><div class="frl">§ 80TTB Interest Income</div><div class="frh">Cap ₹50,000 (senior citizens)</div></div><div class="frow-inp"><button class="max-btn" onclick="maxDed('d_80ttb',50000)">MAX</button><div class="fi"><span class="fi-pre">₹</span><input type="number" inputmode="numeric" id="d_80ttb" value="0" max="50000" oninput="capVal(this,50000);calc()"/></div></div></div>
+      </div>
+    </div>
+
+  </div><!-- /tab-deductions -->
+
+  <!-- ████ OPTIMIZER TAB ████ -->
+  <div class="tab-panel" id="tab-optimizer">
+    <div class="savings-banner" id="opt-banner" style="display:none">
+      <div class="sb-left"><div class="sb-lbl">Potential Annual Savings</div><div class="sb-amt" id="opt_total_save">₹0</div></div>
+      <div class="sb-right" id="opt_tip_count">0 tips found</div>
+    </div>
+    <div id="opt_items_wrap" style="display:flex;flex-direction:column;gap:9px">
+      <div class="opt-empty"><span class="em">🌿</span>Enter your income<br/>to see personalized tips.</div>
+    </div>
+  </div><!-- /tab-optimizer -->
+
+  <!-- ████ RESULTS TAB ████ -->
+  <div class="tab-panel" id="tab-results">
+
+    <!-- Scorecard -->
+    <div class="scorecard">
+      <div class="sc-cell"><div class="sc-lbl">Gross</div><div class="sc-val" id="r_gross">₹0</div></div>
+      <div class="sc-cell"><div class="sc-lbl">Taxable</div><div class="sc-val" style="color:var(--saf)" id="r_taxable">₹0</div></div>
+      <div class="sc-cell"><div class="sc-lbl">Deductions</div><div class="sc-val" style="color:var(--mint)" id="r_ded">₹0</div></div>
+    </div>
+
+    <!-- Big tax number card -->
+    <div class="card" style="background:linear-gradient(135deg,var(--ink2),var(--ink3));overflow:hidden;position:relative">
+      <div style="position:absolute;top:-40px;right:-40px;width:140px;height:140px;background:radial-gradient(circle,var(--mintd),transparent 70%);pointer-events:none"></div>
+      <div class="cb" style="padding:18px 17px">
+        <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-family:var(--mono)" id="r_lbl">NEW REGIME — TOTAL TAX</div>
+        <div style="font-family:var(--serif);font-size:46px;font-weight:700;line-height:1;letter-spacing:-.5px;transition:color .3s;margin:4px 0" id="r_total">₹0</div>
+        <div style="font-size:11px;color:var(--text2)">AY 2026–27 · Cess: <span style="font-family:var(--mono);color:var(--mint3)" id="r_cess">₹0</span> · Slab: <span style="font-family:var(--mono)" id="r_marg">—</span></div>
+        <div style="margin-top:14px">
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:5px"><span>0%</span><span id="r_eff">0.00%</span><span>30%</span></div>
+          <div style="height:5px;background:var(--ink4);border-radius:10px;overflow:hidden"><div id="gauge" style="height:100%;border-radius:10px;background:linear-gradient(90deg,var(--mint),var(--saf),var(--red));width:0%;transition:width .7s ease"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ITR recommendation -->
+    <div class="card p0">
+      <div class="ch"><div class="ch-ico" style="background:var(--blued)">📋</div><span class="ch-t">Recommended ITR Form</span></div>
+      <div class="cb"><div class="itr-rec"><div class="ir-f" id="itr_form">ITR-1</div><div><div class="ir-n" id="itr_name">Sahaj</div><div class="ir-d" id="itr_desc">For salaried with income up to ₹50L</div></div></div></div>
+    </div>
+
+    <!-- Regime comparison -->
+    <div class="card p0">
+      <div class="ch"><div class="ch-ico" style="background:var(--safd)">⚖️</div><span class="ch-t">Regime Comparison</span></div>
+      <div class="cb"><div class="cmp-chips">
+        <div class="cc" id="cg_new"><div class="cc-tag cc-tn">🆕 New</div><div class="cc-tax" id="cmp_new">₹0</div><div class="cc-save" id="cmp_new_save"></div><div class="cc-meta"><div class="cc-row"><span class="cc-rl">Taxable</span><span class="cc-rv" id="cmp_new_tax">—</span></div><div class="cc-row"><span class="cc-rl">Std Ded</span><span class="cc-rv">₹75,000</span></div><div class="cc-row"><span class="cc-rl">Eff. Rate</span><span class="cc-rv" id="cmp_new_rt">—</span></div></div></div>
+        <div class="cc" id="cg_old"><div class="cc-tag cc-to">📜 Old</div><div class="cc-tax" id="cmp_old">₹0</div><div class="cc-save" id="cmp_old_save"></div><div class="cc-meta"><div class="cc-row"><span class="cc-rl">Taxable</span><span class="cc-rv" id="cmp_old_tax">—</span></div><div class="cc-row"><span class="cc-rl">All Ded</span><span class="cc-rv" id="cmp_old_ded">—</span></div><div class="cc-row"><span class="cc-rl">Eff. Rate</span><span class="cc-rv" id="cmp_old_rt">—</span></div></div></div>
+      </div></div>
+    </div>
+
+    <!-- Refund/Payable -->
+    <div class="rs-row pay" id="rs_row">
+      <div><div class="rs-lbl" id="rs_lbl">Net Tax Payable</div><div class="rs-sub">TDS paid: <span id="rs_tds">₹0</span></div></div>
+      <div class="rs-amt pay" id="rs_amt">₹0</div>
+    </div>
+
+    <!-- Collapsible breakdown -->
+    <div class="card collapsible" id="col-bk">
+      <div class="col-head ch" onclick="toggleCol(this.parentElement)">
+        <div class="ch-ico" style="background:var(--mintd)">📊</div>
+        <span class="ch-t">Tax Breakdown</span>
+        <span class="col-arrow">▼</span>
+      </div>
+      <div class="col-body">
+        <table class="bk-table">
+          <tr><td>Gross Total Income</td><td id="bk_gross">—</td></tr>
+          <tr class="sub"><td>Standard Deduction</td><td id="bk_std" class="g">—</td></tr>
+          <tr class="sub" id="bk_ded_tr"><td>Chapter VI-A Deductions</td><td id="bk_ded" class="g">—</td></tr>
+          <tr><td><strong>Net Taxable Income</strong></td><td id="bk_taxable"><strong>—</strong></td></tr>
+          <tr class="sub"><td>Income Tax (slab-wise)</td><td id="bk_slab">—</td></tr>
+          <tr class="sub"><td>Rebate u/s 87A</td><td id="bk_rebate" class="g">—</td></tr>
+          <tr class="sub"><td>Surcharge</td><td id="bk_sur">—</td></tr>
+          <tr class="sub"><td>4% Cess</td><td id="bk_cess">—</td></tr>
+          <tr class="tot"><td>Total Tax</td><td id="bk_total">—</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Monthly -->
+    <div class="card p0">
+      <div class="ch"><div class="ch-ico" style="background:var(--blued)">📅</div><span class="ch-t">Monthly Breakdown</span></div>
+      <div class="cb p0" style="padding:0"><div class="mo-grid">
+        <div class="mo-cell"><div class="mo-l">Gross / Mo.</div><div class="mo-v" id="mo_gross">₹0</div></div>
+        <div class="mo-cell"><div class="mo-l">Tax / Mo.</div><div class="mo-v" style="color:var(--red)" id="mo_tax">₹0</div></div>
+        <div class="mo-cell"><div class="mo-l">Take-home</div><div class="mo-v" style="color:var(--mint)" id="mo_home">₹0</div></div>
+        <div class="mo-cell"><div class="mo-l">Regime Saving</div><div class="mo-v" style="color:var(--mint)" id="mo_save">₹0</div></div>
+      </div></div>
+    </div>
+
+    <!-- Advance tax -->
+    <div class="card p0" id="adv_card" style="display:none">
+      <div class="ch"><div class="ch-ico" style="background:var(--redd)">⚠️</div><span class="ch-t">Advance Tax Schedule</span><span class="ch-b mint">Tax &gt; ₹10,000</span></div>
+      <div class="cb" style="padding:12px 15px">
+        <table class="adv-table">
+          <tr><th>Due Date</th><th>%</th><th>Amount</th></tr>
+          <tr><td>15 Jun 2026</td><td><span class="adv-pct">15%</span></td><td id="adv1">—</td></tr>
+          <tr><td>15 Sep 2026</td><td><span class="adv-pct">30%</span></td><td id="adv2">—</td></tr>
+          <tr><td>15 Dec 2026</td><td><span class="adv-pct">30%</span></td><td id="adv3">—</td></tr>
+          <tr><td>15 Mar 2027</td><td><span class="adv-pct">25%</span></td><td id="adv4">—</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Slabs -->
+    <div class="card collapsible open" id="col-slabs">
+      <div class="col-head ch" onclick="toggleCol(this.parentElement)">
+        <div class="ch-ico" style="background:var(--safd)">🗂️</div>
+        <span class="ch-t">Tax Slabs</span><span class="ch-b" id="slab_tag">New Regime</span>
+        <span class="col-arrow">▼</span>
+      </div>
+      <div class="col-body" id="slab_body"></div>
+    </div>
+
+  </div><!-- /tab-results -->
+
+  <!-- Desktop: right column gets results + optimizer -->
+  <div class="right-desk" id="right-desk" style="display:none">
+    <!-- results and optimizer injected here by JS on desktop -->
+  </div>
+
+</div><!-- /scroller -->
+
+<!-- ══ BOTTOM NAV ══ -->
+<nav class="mob-nav">
+  <div class="mn-inner">
+    <button class="mn-btn on" id="mn-income" onclick="switchTab('income')"><span class="mn-ico">💼</span>Income</button>
+    <button class="mn-btn" id="mn-deductions" onclick="switchTab('deductions')"><span class="mn-ico">📉</span>Deductions</button>
+    <button class="mn-btn" id="mn-optimizer" onclick="switchTab('optimizer')"><span class="mn-ico">🎯</span>Optimizer<span class="mn-badge" id="opt_badge" style="display:none">0</span></button>
+    <button class="mn-btn" id="mn-results" onclick="switchTab('results')"><span class="mn-ico">📊</span>Results</button>
+  </div>
+</nav>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   TAX ENGINE — Budget 2025 · FY 2025-26 CORRECT SLABS
+   Zero tax up to ₹12,75,000 gross salary (New Regime)
+═══════════════════════════════════════════════════════ */
+const NS=[{f:0,t:4e5,r:0,l:'Up to ₹4L'},{f:4e5,t:8e5,r:.05,l:'₹4L–₹8L'},{f:8e5,t:12e5,r:.1,l:'₹8L–₹12L'},{f:12e5,t:16e5,r:.15,l:'₹12L–₹16L'},{f:16e5,t:2e6,r:.2,l:'₹16L–₹20L'},{f:2e6,t:24e5,r:.25,l:'₹20L–₹24L'},{f:24e5,t:Infinity,r:.3,l:'Above ₹24L'}];
+const OG=[{f:0,t:25e4,r:0,l:'Up to ₹2.5L'},{f:25e4,t:5e5,r:.05,l:'₹2.5L–₹5L'},{f:5e5,t:1e6,r:.2,l:'₹5L–₹10L'},{f:1e6,t:Infinity,r:.3,l:'Above ₹10L'}];
+const OS=[{f:0,t:3e5,r:0,l:'Up to ₹3L'},{f:3e5,t:5e5,r:.05,l:'₹3L–₹5L'},{f:5e5,t:1e6,r:.2,l:'₹5L–₹10L'},{f:1e6,t:Infinity,r:.3,l:'Above ₹10L'}];
+const OSS=[{f:0,t:5e5,r:0,l:'Up to ₹5L'},{f:5e5,t:1e6,r:.2,l:'₹5L–₹10L'},{f:1e6,t:Infinity,r:.3,l:'Above ₹10L'}];
+let REGIME='new',TYPE='salaried',BIZ='presumptive',PRO='presumptive';
+const I=n=>'₹'+Math.abs(Math.round(n)).toLocaleString('en-IN');
+const P=(n,d=2)=>(n*100).toFixed(d)+'%';
+const v=id=>parseFloat(document.getElementById(id)?.value)||0;
+const $=id=>document.getElementById(id);
+const capVal=(el,m)=>{if(+el.value>m)el.value=m;};
+const setVal=(id,val)=>{const el=$(id);if(el){el.value=val;el.dispatchEvent(new Event('input'));}};
+const maxDed=(id,max)=>{setVal(id,max);};
+function slabTax(t,sl){let tax=0,mr=0;for(const s of sl){if(t<=s.f)break;tax+=(Math.min(t,s.t)-s.f)*s.r;if(Math.min(t,s.t)>s.f)mr=s.r;}return{tax,mr};}
+function sur(tax,inc,isNew){let r=0;if(inc>5e7)r=isNew?.25:.37;else if(inc>2e7)r=.25;else if(inc>1e7)r=.15;else if(inc>5e6)r=.1;return{sur:tax*r,r};}
+function compute(gross,std,extra,sl,rl,rm){
+  const td=std+extra,tx=Math.max(0,gross-td);
+  const{tax:st,mr}=slabTax(tx,sl);
+  const reb=tx<=rl?Math.min(st,rm):0;
+  const ar=Math.max(0,st-reb);
+  const{sur:s,r:sr}=sur(ar,tx,sl===NS);
+  const cess=(ar+s)*.04,total=ar+s+cess;
+  return{taxable:tx,totalDed:td,slabT:st,reb,ar,sur:s,surR:sr,cess,total,mr,std,extra};
+}
+function oldSlabs(){const a=document.getElementById('com_age')?.value||'general';return a==='supersenior'?OSS:a==='senior'?OS:OG;}
+function getIncome(){
+  const other=v('com_other'),rental=Math.max(0,v('com_rental')*.7),tds=v('com_tds');
+  let salary=0,biz=0;
+  if(TYPE==='salaried'){salary=v('sal_gross')+v('sal_allow');}
+  else if(TYPE==='business'){biz=BIZ==='presumptive'?v('biz_digital')*.06+v('biz_cash')*.08:Math.max(0,v('biz_income')-v('biz_expenses'));}
+  else if(TYPE==='professional'){biz=PRO==='presumptive'?v('pro_receipts')*.5:Math.max(0,v('pro_income')-v('pro_expenses'));}
+  else if(TYPE==='mixed'){salary=v('mix_salary');biz=v('mix_biz');}
+  return{salary,biz,other,rental,gross:salary+biz+other+rental,tds};
+}
+function getDeds(){
+  const age=document.getElementById('com_age')?.value||'general';
+  const tta=age==='general'?Math.min(v('d_80tta'),1e4):0;
+  const ttb=age!=='general'?Math.min(v('d_80ttb'),5e4):0;
+  return{
+    c80c:Math.min(v('d80c'),15e4),nps:Math.min(v('d_nps'),5e4),empNps:v('d_emp_nps'),
+    d80d:Math.min(v('d_80d'),5e4),d80dpar:Math.min(v('d_80dpar'),5e4),
+    hra:v('d_hra'),d24b:Math.min(v('d_24b'),2e5),d80e:v('d_80e'),tta,ttb,
+  };
+}
+
+function calc(){
+  const{salary,biz,other,rental,gross,tds}=getIncome();
+  const d=getDeds();
+  const isSal=TYPE==='salaried'||TYPE==='mixed';
+  const oldE=d.c80c+d.nps+d.empNps+d.d80d+d.d80dpar+d.hra+d.d24b+d.d80e+d.tta+d.ttb;
+  const nr=compute(gross,isSal?75000:0,d.empNps,NS,12e5,6e4);
+  const or=compute(gross,isSal?5e4:0,oldE,oldSlabs(),5e5,12500);
+  const disp=REGIME==='old'?or:nr;
+  const eff=gross>0?disp.total/gross:0;
+  const newWins=nr.total<=or.total;
+  const saving=Math.abs(nr.total-or.total);
+  const net=disp.total-tds;
+  const age=document.getElementById('com_age')?.value||'general';
+
+  // Pill
+  const pa=$('pill_amt');pa.textContent=I(disp.total);
+  pa.className='tp-amt'+(disp.total===0?' z':eff<.1?' l':'');
+  $('pill_lbl').textContent=(REGIME==='old'?'Old':'New')+' Regime Tax';
+  $('pill_rt').textContent='Eff. Rate: '+P(eff);
+
+  // Scorecard
+  $('r_gross').textContent=I(gross);$('r_taxable').textContent=I(disp.taxable);$('r_ded').textContent=I(disp.totalDed);
+
+  // Hero
+  const ta=$('r_total');ta.textContent=I(disp.total);
+  ta.style.color=disp.total===0?'var(--mint)':eff<.1?'var(--saf)':'var(--text)';
+  $('r_lbl').textContent=(REGIME==='old'?'OLD':'NEW')+' REGIME — TOTAL TAX';
+  $('r_eff').textContent=P(eff);$('r_cess').textContent=I(disp.cess);
+  $('r_marg').textContent=(disp.mr*100).toFixed(0)+'% slab';
+  $('gauge').style.width=Math.min(100,(eff/.3)*100)+'%';
+
+  // Breakdown
+  $('bk_gross').textContent=I(gross);$('bk_std').textContent=disp.std>0?'− '+I(disp.std):'—';
+  $('bk_ded').textContent=disp.extra>0?'− '+I(disp.extra):'—';
+  $('bk_ded_tr').style.display=disp.extra>0?'':'none';
+  $('bk_taxable').innerHTML='<strong>'+I(disp.taxable)+'</strong>';
+  $('bk_slab').textContent=I(disp.slabT);$('bk_rebate').textContent=disp.reb>0?'− '+I(disp.reb):'—';
+  $('bk_sur').textContent=disp.sur>0?I(disp.sur):'—';$('bk_cess').textContent=I(disp.cess);$('bk_total').textContent=I(disp.total);
+
+  // Refund
+  const rr=$('rs_row'),ra=$('rs_amt');$('rs_tds').textContent=I(tds);
+  if(net>=0){rr.className='rs-row pay';$('rs_lbl').textContent='Net Tax Payable';ra.className='rs-amt pay';ra.textContent=I(net);}
+  else{rr.className='rs-row ref';$('rs_lbl').textContent='Net Refund Due';ra.className='rs-amt ref';ra.textContent=I(-net);}
+
+  // Comparison
+  $('cmp_new').textContent=I(nr.total);$('cmp_old').textContent=I(or.total);
+  $('cmp_new_tax').textContent=I(nr.taxable);$('cmp_old_tax').textContent=I(or.taxable);
+  $('cmp_old_ded').textContent=I(or.totalDed);
+  $('cmp_new_rt').textContent=gross>0?P(nr.total/gross):'0%';
+  $('cmp_old_rt').textContent=gross>0?P(or.total/gross):'0%';
+  $('cg_new').querySelector('.cc-win-badge')?.remove();$('cg_old').querySelector('.cc-win-badge')?.remove();
+  $('cg_new').classList.toggle('win',newWins);$('cg_old').classList.toggle('win',!newWins);
+  const wb=document.createElement('div');wb.className='cc-win-badge';wb.textContent='SAVE '+I(saving);
+  (newWins?$('cg_new'):$('cg_old')).appendChild(wb);
+  $('cmp_new_save').textContent=newWins?'✅ Saves '+I(saving):'';
+  $('cmp_old_save').textContent=!newWins?'✅ Saves '+I(saving):'';
+
+  // Monthly
+  $('mo_gross').textContent=I(gross/12);$('mo_tax').textContent=I(disp.total/12);
+  $('mo_home').textContent=I((gross-disp.total)/12);$('mo_save').textContent=I(saving/12);
+
+  // Advance tax
+  const ac=$('adv_card');
+  if(disp.total>1e4){ac.style.display='';const t=disp.total;const pc=[.15,.30,.30,.25];for(let i=1;i<=4;i++)$('adv'+i).textContent=I(t*pc[i-1]);}
+  else ac.style.display='none';
+
+  // ITR form
+  let form='ITR-1',fn='Sahaj',fd='Salaried · income up to ₹50L';
+  if(TYPE==='business'){form='ITR-4';fn='Sugam';fd=BIZ==='presumptive'?'Business 44AD · turnover ≤ ₹3 Cr':'Business with regular books';}
+  if(TYPE==='professional'){form='ITR-4';fn='Sugam';fd=PRO==='presumptive'?'Professional 44ADA · receipts ≤ ₹75L':'Professional with regular books';}
+  if(TYPE==='mixed'){form='ITR-2/3';fn='ITR-2 or 3';fd='Mixed income · confirm with CA';}
+  if(gross>5e6&&TYPE==='salaried'){form='ITR-2';fn='ITR-2';fd='Salaried · income above ₹50L';}
+  $('itr_form').textContent=form;$('itr_name').textContent=fn;$('itr_desc').textContent=fd;
+
+  // Slabs
+  renderSlabs(disp.taxable,REGIME==='old'?oldSlabs():NS,REGIME==='old'?'Old Regime':'New Regime FY 2025-26');
+
+  // Deduction summaries
+  const totalDedOld=oldE+(isSal?5e4:0);
+  $('ded_total_big').textContent=I(totalDedOld);
+  const margSave=Math.round(totalDedOld*(or.mr||.2)*1.04);
+  $('ded_tax_saved').textContent=I(Math.max(0,or.total-compute(gross,isSal?5e4:0,0,oldSlabs(),5e5,12500).total));
+  $('sum-80c').textContent=I(d.c80c+d.nps)+' / ₹2,00,000';
+  $('sum-80d').textContent=I(d.d80d+d.d80dpar)+' entered';
+  $('sum-housing').textContent=I(d.hra+d.d24b)+' entered';
+  $('sum-other').textContent=I(d.d80e+d.tta+d.ttb)+' entered';
+
+  // Senior toggles
+  $('row-80tta').style.display=age!=='general'?'none':'';
+  $('row-80ttb').style.display=age!=='general'?'flex':'none';
+  $('row-hra').style.display=(TYPE==='salaried'||TYPE==='mixed')?'':'none';
+  $('row-empnps').style.display=(TYPE==='business'||TYPE==='professional')?'none':'';
+
+  // Optimizer
+  renderOptimizer(gross,d,nr,or,newWins,saving,disp,isSal,net);
+}
+
+function renderOptimizer(gross,d,nr,or,newWins,saving,disp,isSal,net){
+  const items=[];
+  if(!gross){
+    $('opt_items_wrap').innerHTML='<div class="opt-empty"><span class="em">🌿</span>Enter your income<br/>to see personalized tips.</div>';
+    $('opt-banner').style.display='none';
+    $('opt_badge').style.display='none';
+    return;
+  }
+  // 1. Regime switch
+  if(saving>500){
+    const better=newWins?'New':'Old';
+    const isOn=REGIME===better.toLowerCase();
+    items.push({num:'1',col:'rgba(96,165,250,.18)',tc:'var(--blue)',
+      title:(isOn?'✅ ':'🔄 ')+`${better} Regime is Best for You`,
+      desc:isOn?`You're already on the ${better} Regime — saving ${I(saving)}/year vs the other.`:`Switch to ${better} Regime to save ${I(saving)}/year. Use the toggle at the top.`,
+      save:I(saving)+'/year',cls:'sb'});
+  }
+  // 2. 80C
+  const c80gap=15e4-(d.c80c||0);
+  if(c80gap>1000){
+    const save=Math.round(c80gap*(disp.mr||.2)*1.04);
+    items.push({num:'2',col:'rgba(251,191,36,.18)',tc:'var(--amber)',
+      title:'💰 Maximize § 80C (₹'+I(c80gap).slice(1)+' unused)',
+      desc:`Invest in PPF, ELSS, or LIC to fill the remaining ₹${c80gap.toLocaleString('en-IN')} 80C limit.`,
+      save:'Save up to '+I(save),cls:'sa'});
+  }
+  // 3. NPS
+  const npsgap=5e4-(d.nps||0);
+  if(npsgap>1000&&gross>6e5){
+    const save=Math.round(npsgap*(disp.mr||.2)*1.04);
+    items.push({num:'3',col:'rgba(167,139,250,.18)',tc:'var(--purple,#a78bfa)',
+      title:'🏦 Add NPS § 80CCD(1B) (₹'+I(npsgap).slice(1)+' unused)',
+      desc:`Extra ₹50,000 NPS deduction beyond 80C. Invest via NPS Tier-I account.`,
+      save:'Save up to '+I(save),cls:'sb'});
+  }
+  // 4. 80D self
+  if((d.d80d||0)<25000){
+    items.push({num:'4',col:'rgba(16,185,129,.18)',tc:'var(--mint)',
+      title:'🏥 Get Health Insurance § 80D',
+      desc:'A family floater policy gives up to ₹25,000 deduction for self + spouse + children.',
+      save:'Save up to ₹7,800',cls:'sg'});
+  }
+  // 5. 80D parents
+  if((d.d80dpar||0)<5000){
+    items.push({num:'5',col:'rgba(16,185,129,.14)',tc:'var(--mint3)',
+      title:'👴 Add Parents Health Insurance',
+      desc:'Parents\' insurance gives separate ₹25,000–50,000 deduction under § 80D.',
+      save:'Save up to ₹15,600',cls:'sg'});
+  }
+  // 6. Home loan
+  if((d.d24b||0)<1000&&gross>1e6&&isSal){
+    items.push({num:'6',col:'rgba(96,165,250,.14)',tc:'var(--blue)',
+      title:'🏠 Claim Home Loan Interest § 24B',
+      desc:'Claiming ₹2,00,000 home loan interest deduction under Old Regime can save significantly.',
+      save:'Save up to ₹62,400',cls:'sb'});
+  }
+  // 7. Business tips
+  if(TYPE==='business'&&BIZ==='regular'){
+    items.push({num:'7',col:'rgba(251,191,36,.14)',tc:'var(--amber)',
+      title:'📒 Consider § 44AD Presumptive',
+      desc:'Turnover ≤ ₹3 Cr? Pay tax on just 6% of digital receipts — no books needed.',
+      save:'Reduces compliance burden',cls:'sa'});
+  }
+  // 8. Professional tips
+  if(TYPE==='professional'&&PRO==='regular'){
+    items.push({num:'8',col:'rgba(96,165,250,.14)',tc:'var(--blue)',
+      title:'⚕️ Consider § 44ADA Presumptive',
+      desc:'Receipts ≤ ₹75L? Only 50% is taxable as deemed profit — no need for detailed books.',
+      save:'50% income exempt',cls:'sb'});
+  }
+  // 9. Advance tax
+  if(disp.total>1e4&&net>1e4){
+    items.push({num:'9',col:'rgba(248,113,113,.14)',tc:'var(--red)',
+      title:'📅 Pay Advance Tax — Avoid Interest',
+      desc:`Tax due: ${I(disp.total)}. Pay in 4 instalments by Jun/Sep/Dec/Mar to avoid 1%/month interest under § 234B & 234C.`,
+      save:'Avoid ~'+I(net*.03)+' interest',cls:'sa'});
+  }
+  // 10. Zero tax
+  if(gross>0&&gross<=1275000&&isSal&&nr.total===0){
+    items.push({num:'✓',col:'rgba(16,185,129,.2)',tc:'var(--mint)',
+      title:'🎉 Zero Tax — You\'re Fully Optimized!',
+      desc:`Your salary of ${I(gross)} is within the ₹12,75,000 zero-tax threshold. Nothing to pay!`,
+      save:'₹0 tax payable',cls:'sg'});
+  }
+  // Render
+  const totalSave=items.filter(i=>i.save&&!i.save.includes('burden')&&!i.save.includes('exempt')&&!i.save.includes('%')&&!i.save.includes('₹0'))
+    .map(i=>{const m=i.save.match(/[\d,]+/);return m?parseInt(m[0].replace(/,/g,''),10):0;}).reduce((a,b)=>a+b,0);
+  // Render without scroll jump — save & restore scroll position
+  const wrap=$('opt_items_wrap');
+  const savedScroll=$('tab-optimizer')?.scrollTop||0;
+  wrap.innerHTML=items.map((it,idx)=>`
+    <div class="opt-tip" style="animation:fu .18s ease ${idx*.04}s both">
+      <div class="ot-num" style="background:rgba(255,255,255,.06);color:${it.tc};border:1px solid ${it.col}">${it.num}</div>
+      <div class="ot-body">
+        <div class="ot-title">${it.title}</div>
+        <div class="ot-desc">${it.desc}</div>
+        <span class="ot-save ${it.cls}">${it.save}</span>
+      </div>
+    </div>`).join('');
+  requestAnimationFrame(()=>{
+    const panel=$('tab-optimizer');
+    if(panel)panel.scrollTop=savedScroll;
+  });
+  // Badge
+  const badge=$('opt_badge');
+  if(items.length>0){badge.textContent=items.length;badge.style.display='';}
+  else badge.style.display='none';
+  // Banner
+  const banner=$('opt-banner');
+  if(items.length>0){
+    banner.style.display='flex';
+    $('opt_total_save').textContent=totalSave>0?I(totalSave):'Optimize';
+    $('opt_tip_count').textContent=items.length+' tip'+(items.length!==1?'s':'')+'  found\nAct on them ↓';
+  } else banner.style.display='none';
+}
+
+function renderSlabs(taxable,slabs,label){
+  $('slab_tag').textContent=label;
+  const body=$('slab_body');body.innerHTML='';
+  const cols=['#10b981','#34d399','#60a5fa','#fbbf24','#f97316','#f87171','#dc2626'];
+  slabs.forEach((s,i)=>{
+    const inSlab=taxable>s.f,isCur=taxable>s.f&&taxable<=s.t;
+    const d=document.createElement('div');d.className='slab-row';
+    d.style.background=isCur?'rgba(16,185,129,.07)':'';
+    const pct=Math.min(100,s.r===0?3:(s.r/.3)*100);
+    d.innerHTML=`<div class="slab-r" style="${inSlab?'color:'+cols[i]:''}">${s.l}</div>
+      <div class="slab-rt" style="color:${s.r===0?'#10b981':cols[i]}">${(s.r*100).toFixed(0)}%</div>
+      <div class="slab-b" style="width:${pct}%;background:${cols[i]}"></div>
+      ${isCur?'<span class="slab-you">← YOU</span>':''}`;
+    body.appendChild(d);
+  });
+}
+
+/* ── HRA calc ── */
+function calcHRA(){
+  const rent=v('h_rent')*12,basic=v('h_basic')*12,hra=v('h_hra_rcvd');
+  const metro=document.getElementById('city_metro').checked;
+  if(!rent&&!basic){$('hra_result').textContent='';return;}
+  const ex=Math.min(hra,metro?basic*.5:basic*.4,Math.max(0,rent-basic*.1));
+  $('hra_result').textContent='✅ HRA Exempt: '+I(ex);
+  setVal('d_hra',Math.round(ex));
+}
+
+/* ── Collapsible ── */
+function toggleCol(el){el.classList.toggle('open');}
+
+/* ── Regime ── */
+function setRegime(r){
+  REGIME=r;
+  document.querySelectorAll('.rb').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
+  const nt=$('ded-notice-txt'),nn=$('ded-notice');
+  if(r==='new'){
+    nt.textContent='New Regime active: only Std. Ded. ₹75,000 + Employer NPS (§80CCD-2) apply. Other deductions ignored.';
+    nn.className='notice nw';
+    $('tab-deductions').style.opacity='.6';
+  } else {
+    nt.textContent='Deductions below reduce your taxable income under Old Regime.';
+    nn.className='notice ni';
+    $('tab-deductions').style.opacity='1';
+  }
+  calc();
+}
+
+/* ── Income type ── */
+function setType(type,el){
+  TYPE=type;
+  document.querySelectorAll('.tp').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  ['salaried','business','professional','mixed'].forEach(t=>{
+    const s=$('sec-'+t);if(s)s.style.display=t===type?'':'none';
+  });
+  $('row-hra').style.display=(type==='salaried'||type==='mixed')?'':'none';
+  $('row-empnps').style.display=(type==='business'||type==='professional')?'none':'';
+  calc();
+}
+function setBizMode(m,btn){BIZ=m;btn.closest('.tog').querySelectorAll('.tg').forEach(b=>b.classList.remove('on'));btn.classList.add('on');$('biz-pres').style.display=m==='presumptive'?'flex':'none';$('biz-reg').style.display=m==='regular'?'flex':'none';calc();}
+function setProMode(m,btn){PRO=m;btn.closest('.tog').querySelectorAll('.tg').forEach(b=>b.classList.remove('on'));btn.classList.add('on');$('pro-pres').style.display=m==='presumptive'?'flex':'none';$('pro-reg').style.display=m==='regular'?'flex':'none';calc();}
+function calcProHint(){const r=v('pro_receipts');$('pro-hint').textContent='50% = '+I(r*.5)+' taxable';}
+
+/* ── TAB NAV ── */
+let CUR='income';
+const TABS=['income','deductions','optimizer','results'];
+
+function switchTab(tab){
+  if(CUR===tab)return;
+  CUR=tab;
+  // Scroll active panel to top before showing
+  const prev=document.querySelector('.tab-panel.on');
+  if(prev)prev.scrollTop=0;
+  TABS.forEach(t=>{
+    const panel=$('tab-'+t);
+    const btn=$('mn-'+t);
+    if(panel)panel.classList.toggle('on',t===tab);
+    if(btn)btn.classList.toggle('on',t===tab);
+  });
+  // Scroll new panel to top
+  const next=$('tab-'+tab);
+  if(next)next.scrollTop=0;
+}
+
+/* ── SWIPE (only horizontal, with vertical scroll guard) ── */
+let sx=0,sy=0,swiping=false;
+document.addEventListener('touchstart',e=>{
+  sx=e.touches[0].clientX;sy=e.touches[0].clientY;swiping=false;
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  const dx=Math.abs(e.touches[0].clientX-sx),dy=Math.abs(e.touches[0].clientY-sy);
+  if(!swiping&&dy>dx)swiping=true; // user is scrolling vertically — don't intercept
+},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(swiping)return; // was a vertical scroll, ignore
+  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+  if(Math.abs(dx)>Math.abs(dy)*1.5&&Math.abs(dx)>60){
+    const idx=TABS.indexOf(CUR);
+    if(dx<0&&idx<TABS.length-1)switchTab(TABS[idx+1]);
+    if(dx>0&&idx>0)switchTab(TABS[idx-1]);
+  }
+},{passive:true});
+
+/* ── Desktop layout — only react to WIDTH changes (not keyboard open/close) ── */
+let _lastW=0;
+function handleResize(){
+  const w=window.innerWidth;
+  if(w===_lastW)return; // width unchanged = keyboard appeared, ignore
+  _lastW=w;
+  const isDesk=w>=800;
+  const nav=document.querySelector('.mob-nav');
+  const pill=$('tax-pill');
+  if(nav)nav.style.display=isDesk?'none':'';
+  if(pill)pill.style.display=isDesk?'none':'';
+  if(isDesk){
+    TABS.forEach(t=>$('tab-'+t)?.classList.add('on'));
+  } else {
+    TABS.forEach(t=>$('tab-'+t)?.classList.toggle('on',t===CUR));
+  }
+}
+window.addEventListener('resize',handleResize,{passive:true});
+
+window.addEventListener('DOMContentLoaded',()=>{
+  _lastW=window.innerWidth;
+  setType('salaried',document.querySelector('.tp'));
+  setRegime('new');
+  calc();
+  handleResize();
+  // Select all text on focus (easier editing on mobile)
+  document.querySelectorAll('input[type=number]').forEach(inp=>{
+    inp.addEventListener('focus',()=>{
+      setTimeout(()=>{try{inp.select();}catch(e){}},50);
+    });
+  });
+});
+</script>
+</body>
+</html>
